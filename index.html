@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Black Saturn Simulator — Ahmed A. Elmotamed</title>
+<style>
+:root {
+  --bg:       #04060f;
+  --surface:  #090d1a;
+  --panel:    #0d1221;
+  --border:   #1a2240;
+  --accent1:  #4fc3f7;
+  --accent2:  #b388ff;
+  --accent3:  #69f0ae;
+  --accent4:  #ff8a65;
+  --accent5:  #fff176;
+  --text:     #cdd6f4;
+  --muted:    #6272a4;
+  --ring-col: rgba(79,195,247,0.85);
+  --sol-col:  rgba(179,136,255,0.9);
+  --arm-col:  rgba(105,240,174,0.7);
+  --mag-col:  rgba(255,138,101,0.8);
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:var(--bg);color:var(--text);
+  font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;overflow-x:hidden}
+
+/* ── layout ── */
+#app{display:grid;grid-template-rows:auto 1fr;min-height:100vh}
+header{padding:14px 24px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--surface);position:sticky;top:0;z-index:100}
+.logo{font-size:1.05rem;font-weight:700;letter-spacing:.02em;color:var(--accent1)}
+.author{font-size:.75rem;color:var(--muted);line-height:1.5;text-align:right}
+
+#tabs{display:flex;gap:2px;padding:12px 20px 0;background:var(--surface);
+  border-bottom:1px solid var(--border)}
+.tab{padding:8px 20px;cursor:pointer;border-radius:6px 6px 0 0;
+  font-size:.8rem;font-weight:600;letter-spacing:.04em;color:var(--muted);
+  border:1px solid transparent;border-bottom:none;transition:all .2s;user-select:none}
+.tab.active{background:var(--bg);color:var(--accent1);border-color:var(--border)}
+.tab:hover:not(.active){color:var(--text)}
+
+.page{display:none;padding:16px 20px;gap:16px}
+.page.active{display:grid}
+
+/* two-column layout */
+.cols{display:grid;grid-template-columns:1fr 320px;gap:16px}
+.cols-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+canvas{border-radius:8px;background:var(--surface);border:1px solid var(--border);
+  display:block;width:100%}
+
+/* ── panels ── */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px}
+.panel h3{font-size:.75rem;font-weight:700;letter-spacing:.08em;
+  color:var(--muted);text-transform:uppercase;margin-bottom:12px}
+
+/* sliders */
+.ctrl{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.ctrl label{font-size:.72rem;color:var(--muted);display:flex;
+  justify-content:space-between;align-items:center}
+.ctrl label span{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;
+  border-radius:2px;background:var(--border);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;
+  height:14px;border-radius:50%;background:var(--accent1);cursor:pointer}
+
+/* value cards */
+.vals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.val-card{background:var(--bg);border:1px solid var(--border);border-radius:6px;
+  padding:8px 10px}
+.val-card .vl{font-size:1.1rem;font-weight:700;color:var(--accent3);
+  font-variant-numeric:tabular-nums}
+.val-card .vn{font-size:.65rem;color:var(--muted);margin-top:2px}
+
+/* equation display */
+.eq{background:var(--bg);border-left:3px solid var(--accent2);
+  border-radius:0 6px 6px 0;padding:10px 14px;margin:8px 0;
+  font-family:'Courier New',monospace;font-size:.78rem;color:var(--accent2);
+  line-height:1.7}
+
+/* play button */
+.btn{padding:7px 16px;border-radius:6px;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);cursor:pointer;font-size:.78rem;
+  font-weight:600;transition:all .15s;letter-spacing:.03em}
+.btn:hover{border-color:var(--accent1);color:var(--accent1)}
+.btn.primary{background:var(--accent1);color:#000;border-color:var(--accent1)}
+.btn.primary:hover{background:#81d4fa}
+
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+
+/* legend dots */
+.leg{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.leg-item{display:flex;align-items:center;gap:8px;font-size:.72rem;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* phase indicator */
+.phase{padding:6px 12px;border-radius:20px;font-size:.7rem;font-weight:700;
+  letter-spacing:.06em;display:inline-block;margin:6px 0}
+.phase.sf{background:rgba(105,240,174,.15);color:var(--accent3);border:1px solid rgba(105,240,174,.3)}
+.phase.burst{background:rgba(255,138,101,.15);color:var(--accent4);border:1px solid rgba(255,138,101,.3)}
+
+/* oscilloscope style chart */
+.osc{position:relative;border-radius:8px;overflow:hidden;
+  background:var(--surface);border:1px solid var(--border)}
+
+/* info box */
+.info{font-size:.72rem;color:var(--muted);line-height:1.6;
+  padding:10px;background:var(--bg);border-radius:6px;border:1px solid var(--border)}
+
+@media(max-width:900px){.cols{grid-template-columns:1fr}.cols-3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo">⬤ Black Saturn Simulator</div>
+  <div class="author">
+    Ahmed A. Elmotamed<br>
+    Physics Dept., Faculty of Science, Cairo 11566, Egypt &nbsp;·&nbsp;
+    Dept. Natural &amp; Mathematical Sciences, State Univ. of Novi Pazar, Serbia<br>
+    abdelmotamed@iunp.edu.rs
+  </div>
+</header>
+
+<div>
+<div id="tabs">
+  <div class="tab active" onclick="switchTab(0)">Orbital Dynamics</div>
+  <div class="tab" onclick="switchTab(1)">Structure &amp; Arms</div>
+  <div class="tab" onclick="switchTab(2)">Resonance &amp; Discharge</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     PAGE 0 — ORBITAL DYNAMICS
+════════════════════════════════════════════════ -->
+<div class="page active" id="page0">
+<div class="cols">
+  <div>
+    <canvas id="c0" height="520"></canvas>
+    <div style="margin-top:10px" class="info">
+      <b style="color:var(--accent1)">Setup:</b>
+      Five-dimensional black-saturn — a central soliton &#119978; (violet) enclosed by a counter-rotating
+      black ring &#8477; (blue). Ergospheres shown as dashed ellipses. Gravitational arms (green) emerge from
+      &#119978; and anchor it inside &#8477; via fifth-dimensional potential wells.
+      Frame-dragging (orange trails) shows the differential rotation signature.
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="panel">
+      <h3>Parameters</h3>
+      <div class="ctrl">
+        <label>Ring angular velocity Ω<sub>r</sub> <span id="v_omr">0.60</span></label>
+        <input type="range" id="s_omr" min="0.1" max="1.0" step="0.01" value="0.60">
+      </div>
+      <div class="ctrl">
+        <label>Soliton spin Ω<sub>s</sub> (counter) <span id="v_oms">0.45</span></label>
+        <input type="range" id="s_oms" min="0.05" max="0.95" step="0.01" value="0.45">
+      </div>
+      <div class="ctrl">
+        <label>Mass ratio q = m<sub>s</sub>/m<sub>r</sub> <span id="v_q">2.0</span></label>
+        <input type="range" id="s_q" min="1.0" max="5.0" step="0.1" value="2.0">
+      </div>
+      <div class="ctrl">
+        <label>KK radius R<sub>ψ</sub>/r<sub>r</sub> <span id="v_rk">0.10</span></label>
+        <input type="range" id="s_rk" min="0.05" max="0.20" step="0.01" value="0.10">
+      </div>
+      <div class="ctrl">
+        <label>Extremality ε<sub>r</sub> <span id="v_er">0.95</span></label>
+        <input type="range" id="s_er" min="0.5" max="1.0" step="0.01" value="0.95">
+      </div>
+      <div class="btn-row" style="margin-top:14px">
+        <button class="btn primary" onclick="toggleAnim(0)">▶ Play</button>
+        <button class="btn" onclick="resetSim(0)">Reset</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Derived Quantities</h3>
+      <div class="eq">
+T_H^(eff) = ℏκ_r / 2π → 0<br>
+ΔΩ₁ = Ω_r − Ω_s ≠ 0<br>
+ζ_in/ζ_out ≈ √(1+1/q)·e^(−πR_ψ/(r_r−r_s))
+      </div>
+      <div class="vals" id="vals0"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Legend</h3>
+      <div class="leg">
+        <div class="leg-item"><div class="dot" style="background:var(--ring-col)"></div>Black Ring ℛ</div>
+        <div class="leg-item"><div class="dot" style="background:var(--sol-col)"></div>Soliton 𝒮</div>
+        <div class="leg-item"><div class="dot" style="background:var(--arm-col)"></div>Gravitational Arms 𝒜ᵢ</div>
+        <div class="leg-item"><div class="dot" style="background:rgba(255,241,118,.6)"></div>Ergosphere boundary</div>
+        <div class="leg-item"><div class="dot" style="background:rgba(255,138,101,.5)"></div>Frame-drag trails</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     PAGE 1 — STRUCTURE & ARMS
+════════════════════════════════════════════════ -->
+<div class="page" id="page1" style="grid-template-columns:1fr">
+<div class="cols">
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <canvas id="c1" height="460"></canvas>
+    <canvas id="c1b" height="200"></canvas>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="panel">
+      <h3>Arm Oscillation</h3>
+      <div class="eq">
+ω²_arm = 6G₄m_r/r_r³ · (1+R_ψ²/r_r²)^(−½)<br>
+V_rest(ξ) = V₀ − ½ω²_arm·ξ² + O(ξ⁴)<br>
+F_arm = −∇V_rest → bidirectional restoring
+      </div>
+      <div class="ctrl">
+        <label>Displacement amplitude ξ₀/r_s <span id="v_xi">0.30</span></label>
+        <input type="range" id="s_xi" min="0.0" max="2.0" step="0.05" value="0.30">
+      </div>
+      <div class="ctrl">
+        <label>Number of arms N <span id="v_na">6</span></label>
+        <input type="range" id="s_na" min="2" max="12" step="2" value="6">
+      </div>
+      <div class="ctrl">
+        <label>Arm extension rate <span id="v_ae">1.0</span></label>
+        <input type="range" id="s_ae" min="0.2" max="3.0" step="0.1" value="1.0">
+      </div>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn primary" onclick="toggleAnim(1)">▶ Play</button>
+        <button class="btn" onclick="resetSim(1)">Reset</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Topological Defects</h3>
+      <div class="eq">
+Σᵢ ind(𝔡ᵢ) = χ(𝒢_sub) = 2<br>
+(Poincaré–Hopf on KK fibre bundle)<br>
+Defects ⇒ absolute soliton pinning
+      </div>
+      <div class="vals" id="vals1"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Restoring Potential Profile</h3>
+      <canvas id="c1c" height="140" style="border-radius:6px"></canvas>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     PAGE 2 — RESONANCE & MAGNETIC DISCHARGE
+════════════════════════════════════════════════ -->
+<div class="page" id="page2" style="grid-template-columns:1fr">
+<div class="cols">
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <canvas id="c2" height="360"></canvas>
+    <div class="cols-3">
+      <canvas id="c2b" height="180"></canvas>
+      <canvas id="c2c" height="180"></canvas>
+      <canvas id="c2d" height="180"></canvas>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="panel">
+      <h3>Discharge Parameters</h3>
+      <div class="eq">
+q̇_mag = G₄·Ṁ·r_r²·Ω_r / R_ψ<br>
+q_crit ~ m_p·r_r·c²/G₄<br>
+τ_out = q_crit / q̇_mag ∝ M^(3/2)
+      </div>
+      <div class="ctrl">
+        <label>Accretion rate f_Edd <span id="v_facc">1e-4</span></label>
+        <input type="range" id="s_facc" min="1" max="6" step="0.5" value="4">
+      </div>
+      <div class="ctrl">
+        <label>Total mass M [M☉] <span id="v_mass">75</span></label>
+        <input type="range" id="s_mass" min="50" max="100" step="5" value="75">
+      </div>
+      <div class="ctrl">
+        <label>GW arm freq. f_GW scale <span id="v_fgw">1.0</span></label>
+        <input type="range" id="s_fgw" min="0.3" max="3.0" step="0.1" value="1.0">
+      </div>
+      <div id="phaseDisp" class="phase sf">● SUPERFLUID PHASE</div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn primary" onclick="toggleAnim(2)">▶ Play</button>
+        <button class="btn" onclick="triggerBurst()">⚡ Trigger Burst</button>
+        <button class="btn" onclick="resetSim(2)">Reset</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Live Readout</h3>
+      <div class="vals" id="vals2"></div>
+      <div class="eq" style="margin-top:10px">
+B(r) = (q_mag/r²)·exp[q_mag²/(Mr)]<br>
+E_break ≈ 10 keV·(m_r/25M☉)^(−2/3)<br>
+P_jet/L_disc ≈ (R_ψ/r_r)²·(a/M)²
+      </div>
+    </div>
+    <div class="panel">
+      <h3>GW Doublet Spectrum</h3>
+      <canvas id="c2e" height="140" style="border-radius:6px"></canvas>
+      <div class="info" style="margin-top:8px">
+        Two resonance lines at f₁ = ω_arm/π and f₂ = 2f₁.
+        Amplitude ratio h⁽²⁾/h⁽¹⁾ ≈ (R_ψ/r_r)²/4 ≪ 1.
+        No line at 3f₁ (pure-quadrupole suppression).
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+</div><!-- /app body -->
+</div><!-- /app -->
+
+<script>
+// ═══════════════════════════════════════
+// GLOBAL STATE
+// ═══════════════════════════════════════
+const state = {
+  t: 0,
+  running: [false, false, false],
+  rafId: [null, null, null],
+  burst: false,
+  burstT: 0,
+  charge: 0,
+  chargeMax: 1.0,
+};
+
+const PI = Math.PI, TAU = 2*PI;
+
+// ── slider wiring ──
+function wire(id, label, fmt){
+  const el = document.getElementById(id);
+  const vl = document.getElementById(label);
+  if(!el||!vl) return;
+  el.addEventListener('input',()=>{ vl.textContent=fmt(+el.value); });
+  vl.textContent = fmt(+el.value);
+}
+wire('s_omr','v_omr',v=>v.toFixed(2));
+wire('s_oms','v_oms',v=>v.toFixed(2));
+wire('s_q',  'v_q',  v=>v.toFixed(1));
+wire('s_rk', 'v_rk', v=>v.toFixed(2));
+wire('s_er', 'v_er', v=>v.toFixed(2));
+wire('s_xi', 'v_xi', v=>v.toFixed(2));
+wire('s_na', 'v_na', v=>v|0);
+wire('s_ae', 'v_ae', v=>v.toFixed(1));
+wire('s_mass','v_mass',v=>v|0);
+wire('s_fgw','v_fgw',v=>v.toFixed(1));
+document.getElementById('s_facc').addEventListener('input',function(){
+  const e=+this.value;
+  document.getElementById('v_facc').textContent='1e-'+e.toFixed(1);
+});
+document.getElementById('v_facc').textContent='1e-4';
+
+function getP(){
+  return {
+    omr: +document.getElementById('s_omr').value,
+    oms: +document.getElementById('s_oms').value,
+    q:   +document.getElementById('s_q').value,
+    rk:  +document.getElementById('s_rk').value,
+    er:  +document.getElementById('s_er').value,
+    xi:  +document.getElementById('s_xi').value,
+    na:  +document.getElementById('s_na').value|0,
+    ae:  +document.getElementById('s_ae').value,
+    mass:+document.getElementById('s_mass').value,
+    facc:Math.pow(10,-document.getElementById('s_facc').value),
+    fgw: +document.getElementById('s_fgw').value,
+  };
+}
+
+// ── tab switching ──
+let curTab=0;
+function switchTab(i){
+  document.querySelectorAll('.tab').forEach((t,j)=>t.classList.toggle('active',i===j));
+  document.querySelectorAll('.page').forEach((p,j)=>p.classList.toggle('active',i===j));
+  curTab=i;
+  if(!state.running[i]) requestAnimationFrame(()=>drawFrame(i));
+}
+
+// ── anim control ──
+function toggleAnim(i){
+  state.running[i]=!state.running[i];
+  document.querySelectorAll('.btn.primary')[i].textContent=
+    state.running[i]?'⏸ Pause':'▶ Play';
+  if(state.running[i]) loop(i);
+}
+function resetSim(i){
+  state.t=0; state.running[i]=false;
+  document.querySelectorAll('.btn.primary')[i].textContent='▶ Play';
+  if(i===2){state.charge=0;state.burst=false;state.burstT=0;}
+  drawFrame(i);
+}
+function loop(i){
+  if(!state.running[i]) return;
+  state.t += 0.016;
+  drawFrame(i);
+  state.rafId[i] = requestAnimationFrame(()=>loop(i));
+}
+function triggerBurst(){
+  state.burst=true; state.burstT=0; state.charge=0;
+}
+
+// ─────────────────────────────────────────
+// DRAW UTILITIES
+// ─────────────────────────────────────────
+function resize(canvas){
+  const rect=canvas.parentElement.getBoundingClientRect();
+  const w=rect.width-2;
+  canvas.width=w*window.devicePixelRatio;
+  canvas.height=canvas.height*window.devicePixelRatio;
+  const ctx=canvas.getContext('2d');
+  ctx.scale(window.devicePixelRatio,window.devicePixelRatio);
+  canvas.style.width=w+'px';
+  return ctx;
+}
+
+function getRealSize(canvas){
+  return {w:canvas.offsetWidth||canvas.width/window.devicePixelRatio,
+          h:canvas.offsetHeight||canvas.height/window.devicePixelRatio};
+}
+
+function clear(ctx,w,h){
+  ctx.fillStyle='#090d1a';
+  ctx.fillRect(0,0,w,h);
+}
+
+// glow helper
+function glowStroke(ctx,col,blur=18){
+  ctx.shadowColor=col; ctx.shadowBlur=blur;
+}
+function noGlow(ctx){ ctx.shadowBlur=0; }
+
+// ─────────────────────────────────────────
+// PAGE 0 — ORBITAL DYNAMICS
+// ─────────────────────────────────────────
+function drawPage0(){
+  const canvas=document.getElementById('c0');
+  const ctx=canvas.getContext('2d');
+  const {w,h}=getRealSize(canvas);
+  if(canvas.width!==w*devicePixelRatio){
+    canvas.width=w*devicePixelRatio; canvas.height=h*devicePixelRatio;
+    ctx.scale(devicePixelRatio,devicePixelRatio);
+  }
+  clear(ctx,w,h);
+  const p=getP();
+  const cx=w/2, cy=h/2;
+  const Rr=Math.min(w,h)*0.38;
+  const Rs=Math.min(w,h)*0.13 / (p.q>1?Math.sqrt(p.q):1)*1.2;
+  const t=state.t;
+
+  // ── star field ──
+  ctx.save();
+  const seed=42;
+  for(let i=0;i<120;i++){
+    const sx=((Math.sin(i*127.1+seed)*0.5+0.5)*w)|0;
+    const sy=((Math.sin(i*311.7+seed)*0.5+0.5)*h)|0;
+    const alpha=0.15+0.4*(Math.sin(i*73.1+t*0.3)*0.5+0.5);
+    ctx.fillStyle=`rgba(200,210,255,${alpha})`;
+    ctx.beginPath(); ctx.arc(sx,sy,0.7,0,TAU); ctx.fill();
+  }
+  ctx.restore();
+
+  // ── KK field lines (background) ──
+  ctx.save();
+  for(let i=0;i<8;i++){
+    const a=i/8*TAU + t*0.04;
+    const x1=cx+Math.cos(a)*Rs*1.5, y1=cy+Math.sin(a)*Rs*0.5;
+    const x2=cx+Math.cos(a)*Rr*0.95, y2=cy+Math.sin(a)*Rr*0.38;
+    const g=ctx.createLinearGradient(x1,y1,x2,y2);
+    g.addColorStop(0,'rgba(179,136,255,0.0)');
+    g.addColorStop(0.3,'rgba(105,240,174,0.12)');
+    g.addColorStop(1,'rgba(79,195,247,0.0)');
+    ctx.strokeStyle=g; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  }
+  ctx.restore();
+
+  // ── Frame-drag trails ──
+  ctx.save();
+  const nTrail=40;
+  for(let i=0;i<nTrail;i++){
+    const frac=i/nTrail;
+    const angle = frac*TAU + t*p.omr;
+    const r = Rr*(0.72+0.22*frac);
+    const ex = cx+Math.cos(angle)*r;
+    const ey = cy+Math.sin(angle)*r*0.4;
+    const alpha=frac*0.18;
+    ctx.fillStyle=`rgba(255,138,101,${alpha})`;
+    ctx.beginPath(); ctx.arc(ex,ey,2.5*(1-frac*0.5),0,TAU); ctx.fill();
+  }
+  for(let i=0;i<nTrail;i++){
+    const frac=i/nTrail;
+    const angle = frac*TAU - t*p.oms + PI*0.3;
+    const r = Rs*(1.6+0.8*frac);
+    const ex = cx+Math.cos(angle)*r;
+    const ey = cy+Math.sin(angle)*r*0.6;
+    const alpha=frac*0.14;
+    ctx.fillStyle=`rgba(255,241,118,${alpha})`;
+    ctx.beginPath(); ctx.arc(ex,ey,2*(1-frac*0.5),0,TAU); ctx.fill();
+  }
+  ctx.restore();
+
+  // ── Ring ergosphere ──
+  ctx.save();
+  ctx.setLineDash([5,8]);
+  ctx.strokeStyle='rgba(255,241,118,0.25)';
+  ctx.lineWidth=1.2;
+  ctx.beginPath();
+  ctx.ellipse(cx,cy,Rr*1.08,Rr*0.43,0,0,TAU);
+  ctx.stroke();
+  ctx.restore();
+
+  // ── Black Ring ──
+  ctx.save();
+  const ringGrad = ctx.createRadialGradient(cx,cy,Rr*0.7,cx,cy,Rr*1.0);
+  ringGrad.addColorStop(0,'rgba(79,195,247,0.0)');
+  ringGrad.addColorStop(0.6,'rgba(79,195,247,0.55)');
+  ringGrad.addColorStop(1,'rgba(0,0,0,0.9)');
+
+  glowStroke(ctx,'#4fc3f7',28);
+  ctx.strokeStyle='rgba(79,195,247,0.9)';
+  ctx.lineWidth=14;
+  ctx.beginPath();
+  ctx.ellipse(cx,cy,Rr,Rr*0.4,0,0,TAU);
+  ctx.stroke();
+
+  // inner dark of ring
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(0,0,0,0.85)';
+  ctx.lineWidth=8;
+  ctx.beginPath();
+  ctx.ellipse(cx,cy,Rr,Rr*0.4,0,0,TAU);
+  ctx.stroke();
+
+  // bright rim
+  glowStroke(ctx,'#81d4fa',12);
+  ctx.strokeStyle='rgba(200,240,255,0.7)';
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.ellipse(cx,cy,Rr*1.01,Rr*0.405,0,0,TAU);
+  ctx.stroke();
+  noGlow(ctx);
+  ctx.restore();
+
+  // ── Gravitational arms ──
+  const nArms=6;
+  ctx.save();
+  for(let i=0;i<nArms;i++){
+    const baseAngle = i/nArms*TAU + t*0.08;
+    const wobble = 0.18*Math.sin(t*2.1+i*1.3);
+    const angle = baseAngle+wobble;
+    const armLen = Rs*2.0 + (Rr-Rs*2.5)*0.65;
+    const x1=cx+Math.cos(angle)*Rs*1.1;
+    const y1=cy+Math.sin(angle)*Rs*0.65;
+    const x2=cx+Math.cos(angle)*(Rs*1.1+armLen);
+    const y2=cy+Math.sin(angle)*(Rs*0.65+armLen*0.4);
+    const g=ctx.createLinearGradient(x1,y1,x2,y2);
+    g.addColorStop(0,'rgba(105,240,174,0.9)');
+    g.addColorStop(0.6,'rgba(105,240,174,0.4)');
+    g.addColorStop(1,'rgba(105,240,174,0.0)');
+    glowStroke(ctx,'#69f0ae',10);
+    ctx.strokeStyle=g;
+    ctx.lineWidth=2.5;
+    ctx.setLineDash([6,4]);
+    ctx.beginPath();
+    ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // arm tip glow
+    glowStroke(ctx,'#69f0ae',16);
+    ctx.fillStyle='rgba(105,240,174,0.9)';
+    ctx.beginPath();
+    ctx.arc(x2,y2,3.5,0,TAU);
+    ctx.fill();
+  }
+  noGlow(ctx);
+  ctx.restore();
+
+  // ── Soliton ergosphere ──
+  ctx.save();
+  ctx.setLineDash([4,6]);
+  ctx.strokeStyle='rgba(255,241,118,0.3)';
+  ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.arc(cx,cy,Rs*1.55,0,TAU);
+  ctx.stroke();
+  ctx.restore();
+
+  // ── Soliton ──
+  ctx.save();
+  const sg=ctx.createRadialGradient(cx,cy,0,cx,cy,Rs);
+  sg.addColorStop(0,'rgba(220,180,255,1)');
+  sg.addColorStop(0.5,'rgba(179,136,255,0.95)');
+  sg.addColorStop(1,'rgba(60,20,120,0.8)');
+  glowStroke(ctx,'#b388ff',30);
+  ctx.fillStyle=sg;
+  ctx.beginPath();
+  ctx.arc(cx,cy,Rs,0,TAU);
+  ctx.fill();
+  // bright core
+  const sc2=ctx.createRadialGradient(cx,cy,0,cx,cy,Rs*0.4);
+  sc2.addColorStop(0,'rgba(255,255,255,0.9)');
+  sc2.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=sc2;
+  ctx.beginPath();
+  ctx.arc(cx,cy,Rs*0.4,0,TAU);
+  ctx.fill();
+  noGlow(ctx);
+  ctx.restore();
+
+  // ── Rotation arrows ──
+  ctx.save();
+  const arrowRing=Rr*1.12;
+  ctx.strokeStyle='rgba(79,195,247,0.6)'; ctx.lineWidth=2;
+  glowStroke(ctx,'#4fc3f7',8);
+  drawArrow(ctx,cx,cy,arrowRing,Rr*0.46,t*p.omr,1);
+  const arrowSol=Rs*2.0;
+  ctx.strokeStyle='rgba(255,241,118,0.6)'; ctx.lineWidth=1.5;
+  glowStroke(ctx,'#fff176',8);
+  drawArrow(ctx,cx,cy,arrowSol,arrowSol*0.4,-t*p.oms,-1);
+  noGlow(ctx); ctx.restore();
+
+  // ── labels ──
+  ctx.save();
+  ctx.font='bold 11px "Segoe UI",sans-serif';
+  ctx.fillStyle='rgba(79,195,247,0.9)';
+  ctx.fillText('ℛ  Ω_r='+p.omr.toFixed(2),cx+Rr*0.95+6,cy-Rr*0.4+8);
+  ctx.fillStyle='rgba(179,136,255,0.9)';
+  ctx.fillText('𝒮  Ω_s='+p.oms.toFixed(2),cx+8,cy-Rs-6);
+  ctx.fillStyle='rgba(105,240,174,0.8)';
+  ctx.fillText('𝒜ᵢ',cx+Rs*1.6,cy+Rs*0.9);
+  ctx.restore();
+
+  // ── value cards update ──
+  const ratio = Math.sqrt(1+1/p.q)*Math.exp(-PI*p.rk);
+  const TH = (1-p.er)*0.3;
+  updateVals('vals0',[
+    {l:'ζ_in/ζ_out',v:ratio.toFixed(3),u:''},
+    {l:'T_H^(eff)',v:(TH*1000).toFixed(1),u:'mK'},
+    {l:'ΔΩ₁',v:(Math.abs(p.omr-p.oms)).toFixed(3),u:''},
+    {l:'ε_r',v:p.er.toFixed(2),u:''},
+  ]);
+}
+
+function drawArrow(ctx,cx,cy,rx,ry,phaseOff,dir){
+  const steps=60, arcLen=0.7;
+  ctx.beginPath();
+  for(let i=0;i<=steps;i++){
+    const a=phaseOff+dir*i/steps*arcLen;
+    const x=cx+Math.cos(a)*rx, y=cy+Math.sin(a)*ry;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  const ae=phaseOff+dir*arcLen;
+  const x=cx+Math.cos(ae)*rx, y=cy+Math.sin(ae)*ry;
+  const tang=-Math.sin(ae)*dir, tangy=Math.cos(ae)*dir*(ry/rx);
+  const len=Math.sqrt(tang*tang+tangy*tangy);
+  const nx=tang/len, ny=tangy/len;
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  ctx.lineTo(x-nx*8-ny*4,y-ny*8+nx*4);
+  ctx.lineTo(x-nx*8+ny*4,y-ny*8-nx*4);
+  ctx.closePath(); ctx.fill();
+}
+
+// ─────────────────────────────────────────
+// PAGE 1 — STRUCTURE & ARMS
+// ─────────────────────────────────────────
+function drawPage1(){
+  const c=document.getElementById('c1');
+  const ctx=c.getContext('2d');
+  const {w,h}=getRealSize(c);
+  if(c.width!==w*devicePixelRatio){
+    c.width=w*devicePixelRatio; c.height=h*devicePixelRatio;
+    ctx.scale(devicePixelRatio,devicePixelRatio);
+  }
+  clear(ctx,w,h);
+  const p=getP();
+  const cx=w/2, cy=h/2;
+  const Rr=Math.min(w,h)*0.36;
+  const Rs=Rr*0.22;
+  const t=state.t;
+
+  // ── 3-D perspective ring ──
+  // shadow
+  ctx.save();
+  ctx.fillStyle='rgba(0,0,0,0.5)';
+  ctx.beginPath();
+  ctx.ellipse(cx,cy+Rr*0.42,Rr*0.98,Rr*0.14,0,0,TAU);
+  ctx.fill();
+  ctx.restore();
+
+  // ring back-half
+  ctx.save();
+  glowStroke(ctx,'#4fc3f7',14);
+  ctx.strokeStyle='rgba(79,195,247,0.4)';
+  ctx.lineWidth=16;
+  ctx.beginPath();
+  ctx.ellipse(cx,cy,Rr,Rr*0.38,0,0,PI);
+  ctx.stroke();
+  noGlow(ctx); ctx.restore();
+
+  // gravitational arms (pulsing)
+  const nA=p.na;
+  ctx.save();
+  for(let i=0;i<nA;i++){
+    const baseA=i/nA*TAU+t*0.06;
+    const phase=Math.sin(t*p.ae*1.8+i*0.9);
+    const ext=(0.7+0.3*phase)*(Rr-Rs*1.4)*0.75;
+
+    for(let seg=0;seg<12;seg++){
+      const frac=seg/12;
+      const r=Rs*1.2+frac*ext;
+      const angle=baseA+0.08*Math.sin(t*2.2+frac*4+i);
+      const x=cx+Math.cos(angle)*r;
+      const y=cy+Math.sin(angle)*r*0.4;
+      const alpha=(1-frac)*0.65*(0.6+0.4*phase);
+      const sz=3*(1-frac*0.6);
+      glowStroke(ctx,'#69f0ae',8);
+      ctx.fillStyle=`rgba(105,240,174,${alpha})`;
+      ctx.beginPath(); ctx.arc(x,y,sz,0,TAU); ctx.fill();
+    }
+
+    // arm line
+    const x1=cx+Math.cos(baseA)*Rs*1.15;
+    const y1=cy+Math.sin(baseA)*Rs*0.46;
+    const x2=cx+Math.cos(baseA)*(Rs*1.15+ext);
+    const y2=cy+Math.sin(baseA)*(Rs*0.46+ext*0.4);
+    const g=ctx.createLinearGradient(x1,y1,x2,y2);
+    g.addColorStop(0,'rgba(105,240,174,0.8)');
+    g.addColorStop(1,'rgba(105,240,174,0.0)');
+    ctx.strokeStyle=g; ctx.lineWidth=2; ctx.setLineDash([4,5]);
+    glowStroke(ctx,'#69f0ae',6);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  noGlow(ctx); ctx.restore();
+
+  // defect points (topological)
+  const defectPositions=[[cx,cy-Rr*0.38],[cx,cy+Rr*0.38]];
+  ctx.save();
+  defectPositions.forEach(([dx,dy])=>{
+    glowStroke(ctx,'#ff8a65',20);
+    ctx.fillStyle='#ff8a65';
+    ctx.beginPath(); ctx.arc(dx,dy,6,0,TAU); ctx.fill();
+    ctx.strokeStyle='rgba(255,138,101,0.4)'; ctx.lineWidth=1;
+    for(let r=10;r<=28;r+=9){
+      ctx.beginPath(); ctx.arc(dx,dy,r,0,TAU); ctx.stroke();
+    }
+    ctx.fillStyle='rgba(255,138,101,0.7)';
+    ctx.font='10px "Segoe UI"';
+    ctx.fillText('𝔡',dx+8,dy-6);
+  });
+  noGlow(ctx); ctx.restore();
+
+  // ring front-half
+  ctx.save();
+  glowStroke(ctx,'#4fc3f7',22);
+  ctx.strokeStyle='rgba(79,195,247,0.92)';
+  ctx.lineWidth=16;
+  ctx.beginPath();
+  ctx.ellipse(cx,cy,Rr,Rr*0.38,0,PI,TAU);
+  ctx.stroke();
+  ctx.strokeStyle='rgba(200,240,255,0.5)'; ctx.lineWidth=2;
+  ctx.shadowBlur=0;
+  ctx.beginPath();
+  ctx.ellipse(cx,cy,Rr,Rr*0.38,0,PI,TAU);
+  ctx.stroke();
+  noGlow(ctx); ctx.restore();
+
+  // soliton
+  ctx.save();
+  const sg=ctx.createRadialGradient(cx,cy,0,cx,cy,Rs);
+  sg.addColorStop(0,'rgba(240,200,255,1)');
+  sg.addColorStop(0.55,'rgba(179,136,255,0.95)');
+  sg.addColorStop(1,'rgba(50,10,100,0.7)');
+  glowStroke(ctx,'#b388ff',30);
+  ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(cx,cy,Rs,0,TAU); ctx.fill();
+  const sc=ctx.createRadialGradient(cx,cy,0,cx,cy,Rs*0.35);
+  sc.addColorStop(0,'rgba(255,255,255,0.95)');
+  sc.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=sc; ctx.beginPath(); ctx.arc(cx,cy,Rs*0.35,0,TAU); ctx.fill();
+  noGlow(ctx); ctx.restore();
+
+  // 5th-dimension arrow (vertical purple bracket)
+  ctx.save();
+  ctx.strokeStyle='rgba(179,136,255,0.5)';
+  ctx.lineWidth=2; ctx.setLineDash([3,5]);
+  ctx.beginPath();
+  ctx.moveTo(cx+Rr*1.05,cy-Rr*0.4);
+  ctx.lineTo(cx+Rr*1.05,cy+Rr*0.4);
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='rgba(179,136,255,0.7)';
+  ctx.font='10px "Segoe UI"';
+  ctx.fillText('ψ (KK circle)',cx+Rr*1.07,cy);
+  ctx.restore();
+
+  // labels
+  ctx.save();
+  ctx.font='bold 11px "Segoe UI"';
+  ctx.fillStyle='rgba(79,195,247,0.9)';  ctx.fillText('ℛ',cx+Rr*0.9,cy-Rr*0.3);
+  ctx.fillStyle='rgba(179,136,255,0.9)'; ctx.fillText('𝒮',cx-6,cy+Rs+16);
+  ctx.fillStyle='rgba(255,138,101,0.9)'; ctx.fillText('Σᵢind(𝔡ᵢ)=2',cx-45,cy-Rr*0.44);
+  ctx.restore();
+
+  // ── value cards ──
+  updateVals('vals1',[
+    {l:'ω_arm/2π',v:(Math.sqrt(6)/TAU*p.ae).toFixed(3),u:'(norm.)'},
+    {l:'N_arms',v:nA,u:''},
+    {l:'Euler χ',v:'2',u:'(fixed)'},
+    {l:'Stability',v:'Topol.',u:''},
+  ]);
+
+  drawPotential();
+  drawArmOsc();
+}
+
+function drawPotential(){
+  const c=document.getElementById('c1c');
+  const ctx=c.getContext('2d');
+  const {w,h}=getRealSize(c);
+  if(c.width!==w*devicePixelRatio){
+    c.width=w*devicePixelRatio; c.height=h*devicePixelRatio;
+    ctx.scale(devicePixelRatio,devicePixelRatio);
+  }
+  clear(ctx,w,h);
+  const p=getP();
+  const mx=w/2, my=h*0.65;
+  const sx=w*0.18;
+
+  // axes
+  ctx.save();
+  ctx.strokeStyle='rgba(100,114,164,0.5)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(20,my); ctx.lineTo(w-20,my); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mx,10); ctx.lineTo(mx,h-10); ctx.stroke();
+  ctx.fillStyle='var(--muted)'; ctx.font='9px sans-serif';
+  ctx.fillText('ξ/rₛ',w-28,my-6);
+  ctx.fillText('V',mx+5,16);
+  ctx.restore();
+
+  // potential curve
+  ctx.save();
+  glowStroke(ctx,'#4fc3f7',10);
+  ctx.strokeStyle='#4fc3f7'; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  for(let i=0;i<=200;i++){
+    const xi=(i/200*4-2);
+    const v=1-0.5*xi*xi+0.05*Math.pow(xi,4)-0.004*Math.pow(xi,6);
+    const px=mx+xi*sx, py=my-v*h*0.48;
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  }
+  ctx.stroke(); noGlow(ctx);
+
+  // equilibrium point
+  glowStroke(ctx,'#69f0ae',12);
+  ctx.fillStyle='#69f0ae';
+  ctx.beginPath(); ctx.arc(mx,my-h*0.48,5,0,TAU); ctx.fill();
+
+  // current position (animated)
+  const xt=p.xi*Math.sin(state.t*2.5);
+  const vt=1-0.5*xt*xt+0.05*Math.pow(xt,4);
+  const px=mx+xt*sx, py=my-vt*h*0.48;
+  glowStroke(ctx,'#ff8a65',14);
+  ctx.fillStyle='#ff8a65';
+  ctx.beginPath(); ctx.arc(px,py,6,0,TAU); ctx.fill();
+  noGlow(ctx);
+
+  // saddle labels
+  ctx.fillStyle='rgba(255,138,101,0.6)'; ctx.font='8px sans-serif';
+  ctx.fillText('saddle',mx+2.3*sx-18,my+12);
+  ctx.fillText('saddle',mx-2.3*sx-18,my+12);
+  ctx.restore();
+}
+
+function drawArmOsc(){
+  const c=document.getElementById('c1b');
+  const ctx=c.getContext('2d');
+  const {w,h}=getRealSize(c);
+  if(c.width!==w*devicePixelRatio){
+    c.width=w*devicePixelRatio; c.height=h*devicePixelRatio;
+    ctx.scale(devicePixelRatio,devicePixelRatio);
+  }
+  clear(ctx,w,h);
+  const p=getP();
+  const my=h/2;
+  const bufLen=300;
+
+  // title
+  ctx.fillStyle='var(--muted)'; ctx.font='9px sans-serif';
+  ctx.fillText('Soliton displacement ξ(t)  —  arm restoring force F(t)',10,14);
+
+  // xi trace
+  ctx.save();
+  glowStroke(ctx,'#b388ff',8);
+  ctx.strokeStyle='#b388ff'; ctx.lineWidth=2;
+  ctx.beginPath();
+  for(let i=0;i<bufLen;i++){
+    const tt=state.t-bufLen*0.016+i*0.016;
+    const xt=p.xi*Math.sin(tt*2.5);
+    const px=20+i/bufLen*(w-40);
+    const py=my-xt*my*0.7;
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+
+  // force trace (derivative, proportional to -xi)
+  glowStroke(ctx,'#69f0ae',8);
+  ctx.strokeStyle='#69f0ae'; ctx.lineWidth=1.5;
+  ctx.beginPath();
+  for(let i=0;i<bufLen;i++){
+    const tt=state.t-bufLen*0.016+i*0.016;
+    const xt=p.xi*Math.sin(tt*2.5);
+    const ft=-xt*0.8; // restoring
+    const px=20+i/bufLen*(w-40);
+    const py=my-ft*my*0.7;
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  }
+  ctx.stroke(); noGlow(ctx);
+
+  // axis
+  ctx.strokeStyle='rgba(100,114,164,0.3)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(20,my); ctx.lineTo(w-20,my); ctx.stroke();
+
+  // legend
+  ctx.font='9px sans-serif';
+  ctx.fillStyle='#b388ff'; ctx.fillText('ξ(t)',w-50,20);
+  ctx.fillStyle='#69f0ae'; ctx.fillText('F_rest(t)',w-50,34);
+  ctx.restore();
+}
+
+// ─────────────────────────────────────────
+// PAGE 2 — RESONANCE & DISCHARGE
+// ─────────────────────────────────────────
+function drawPage2(){
+  const p=getP();
+
+  // charge accumulation
+  const chargeRate=p.facc*2.5;
+  if(state.running[2]){
+    state.charge += chargeRate*0.016;
+    if(state.charge>=state.chargeMax){
+      state.burst=true; state.burstT=0; state.charge=0;
+    }
+    if(state.burst){ state.burstT+=0.016; if(state.burstT>1.2) state.burst=false; }
+  }
+
+  const ph=document.getElementById('phaseDisp');
+  if(state.burst){
+    ph.className='phase burst'; ph.textContent='⚡ MAGNETIC DISCHARGE';
+  } else {
+    ph.className='phase sf'; ph.textContent='● SUPERFLUID PHASE';
+  }
+
+  drawMagField(p);
+  drawChargePlot(p);
+  drawGWSpec(p);
+  drawSEDPanel(p);
+  drawJetPanel(p);
+
+  // readout
+  const mr=p.mass/3;
+  const Ebreak=10*Math.pow(mr/25,-2/3);
+  const fgw1=200*(25/mr)*p.fgw;
+  const pjetLdisc=0.01*Math.pow(p.facc*1e4,-2)*9;
+  updateVals('vals2',[
+    {l:'E_break',v:Ebreak.toFixed(1),u:'keV'},
+    {l:'f_GW¹',v:fgw1.toFixed(0),u:'Hz'},
+    {l:'τ_out',v:(1/(chargeRate+0.001)*12).toFixed(0),u:'s·(norm)'},
+    {l:'P_jet/L_disc',v:pjetLdisc.toFixed(1),u:''},
+  ]);
+}
+
+function drawMagField(p){
+  const c=document.getElementById('c2');
+  const ctx=c.getContext('2d');
+  const {w,h}=getRealSize(c);
+  if(c.width!==w*devicePixelRatio){
+    c.width=w*devicePixelRatio; c.height=h*devicePixelRatio;
+    ctx.scale(devicePixelRatio,devicePixelRatio);
+  }
+  clear(ctx,w,h);
+  const cx=w/2, cy=h/2;
+  const Rr=Math.min(w,h)*0.36;
+  const Rs=Rr*0.22;
+  const t=state.t;
+  const q=p.q, rk=p.rk;
+
+  // magnetic field lines (monopole B ~ q/r²)
+  ctx.save();
+  const nLines=24;
+  for(let i=0;i<nLines;i++){
+    const a=i/nLines*TAU;
+    for(let seg=0;seg<30;seg++){
+      const r1=Rs*1.3+seg/30*(Rr*0.85-Rs*1.3);
+      const r2=Rs*1.3+(seg+1)/30*(Rr*0.85-Rs*1.3);
+      // B ~ q/r² → enhanced inward
+      const Bmid = 1/(r1/Rs)/(r1/Rs);
+      const hue = state.burst
+        ? `rgba(255,138,101,${0.08+Bmid*0.15})`
+        : `rgba(79,195,247,${0.04+Bmid*0.09})`;
+      const x1=cx+Math.cos(a)*r1, y1=cy+Math.sin(a)*r1*0.42;
+      const x2=cx+Math.cos(a)*r2, y2=cy+Math.sin(a)*r2*0.42;
+      ctx.strokeStyle=hue; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // burst shockwave
+  if(state.burst){
+    const rBurst=state.burstT*Rr*2.5;
+    ctx.save();
+    const bg=ctx.createRadialGradient(cx,cy,0,cx,cy,rBurst);
+    bg.addColorStop(0,'rgba(255,138,101,0)');
+    bg.addColorStop(0.7,'rgba(255,138,101,0.25)');
+    bg.addColorStop(1,'rgba(255,138,101,0)');
+    glowStroke(ctx,'#ff8a65',30);
+    ctx.fillStyle=bg;
+    ctx.beginPath(); ctx.arc(cx,cy,rBurst,0,TAU); ctx.fill();
+    noGlow(ctx); ctx.restore();
+  }
+
+  // ring
+  ctx.save();
+  const col=state.burst?'rgba(255,200,100,0.9)':'rgba(79,195,247,0.9)';
+  glowStroke(ctx,state.burst?'#ff8a65':'#4fc3f7',24);
+  ctx.strokeStyle=col; ctx.lineWidth=15;
+  ctx.beginPath(); ctx.ellipse(cx,cy,Rr,Rr*0.4,0,0,TAU); ctx.stroke();
+  ctx.strokeStyle='rgba(0,0,0,0.8)'; ctx.lineWidth=8; ctx.shadowBlur=0;
+  ctx.beginPath(); ctx.ellipse(cx,cy,Rr,Rr*0.4,0,0,TAU); ctx.stroke();
+  noGlow(ctx); ctx.restore();
+
+  // charge accumulation visualised as glowing ring outline
+  if(!state.burst && state.charge>0){
+    const alpha=state.charge*0.6;
+    ctx.save();
+    glowStroke(ctx,'#fff176',20*state.charge);
+    ctx.strokeStyle=`rgba(255,241,118,${alpha})`;
+    ctx.lineWidth=4;
+    ctx.beginPath(); ctx.ellipse(cx,cy,Rr*1.04,Rr*0.415,0,0,TAU); ctx.stroke();
+    noGlow(ctx); ctx.restore();
+  }
+
+  // soliton
+  ctx.save();
+  const sg=ctx.createRadialGradient(cx,cy,0,cx,cy,Rs);
+  sg.addColorStop(0,'rgba(240,200,255,1)');
+  sg.addColorStop(0.55,'rgba(179,136,255,0.9)');
+  sg.addColorStop(1,'rgba(50,10,100,0.7)');
+  glowStroke(ctx,'#b388ff',26);
+  ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(cx,cy,Rs,0,TAU); ctx.fill();
+  noGlow(ctx); ctx.restore();
+
+  // B field label
+  ctx.save();
+  ctx.font='11px "Courier New"'; ctx.fillStyle='rgba(79,195,247,0.7)';
+  ctx.fillText('B(r) = q_mag/r² · exp[q_mag²/Mr]',10,h-12);
+  ctx.fillStyle='rgba(255,138,101,0.7)';
+  ctx.fillText(`q/q_crit: ${(state.charge).toFixed(2)}`,w-130,h-12);
+  ctx.restore();
+}
+
+function drawChargePlot(p){
+  const c=document.getElementById('c2b');
+  const ctx=c.getContext('2d');
+  const {w,h}=getRealSize(c);
+  if(c.width!==w*devicePixelRatio){
+    c.width=w*devicePixelRatio; c.height=h*devicePixelRatio;
+    ctx.scale(devicePixelRatio,devicePixelRatio);
+  }
+  clear(ctx,w,h);
+  ctx.fillStyle='var(--muted)'; ctx.font='9px sans-serif';
+  ctx.fillText('KK charge q_mag(t)',8,13);
+
+  const my=h*0.85, lx=12, rx=w-10;
+  // sawtooth history (approximate)
+  const period=1/(p.facc*2.5+0.01)*0.3;
+  ctx.save();
+  glowStroke(ctx,'#fff176',8);
+  ctx.strokeStyle='#fff176'; ctx.lineWidth=2;
+  ctx.beginPath();
+  for(let i=0;i<200;i++){
+    const tt=state.t-2+i*0.01;
+    const phase=((tt%period)+period)%period;
+    const q=phase/period;
+    const px=lx+(i/200)*(rx-lx);
+    const py=my-q*(h*0.65);
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  }
+  // current point
+  ctx.lineTo(lx+(state.t%(state.t+0.001))/(state.t+0.001)*(rx-lx),
+    my-state.charge*(h*0.65));
+  ctx.stroke(); noGlow(ctx);
+
+  // threshold
+  ctx.strokeStyle='rgba(255,138,101,0.6)'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(lx,my-h*0.65); ctx.lineTo(rx,my-h*0.65); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='rgba(255,138,101,0.7)'; ctx.font='8px sans-serif';
+  ctx.fillText('q_crit',lx+2,my-h*0.68);
+
+  // baseline
+  ctx.strokeStyle='rgba(100,114,164,0.3)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(lx,my); ctx.lineTo(rx,my); ctx.stroke();
+  ctx.restore();
+}
+
+function drawSEDPanel(p){
+  const c=document.getElementById('c2c');
+  const ctx=c.getContext('2d');
+  const {w,h}=getRealSize(c);
+  if(c.width!==w*devicePixelRatio){
+    c.width=w*devicePixelRatio; c.height=h*devicePixelRatio;
+    ctx.scale(devicePixelRatio,devicePixelRatio);
+  }
+  clear(ctx,w,h);
+  ctx.fillStyle='var(--muted)'; ctx.font='9px sans-serif';
+  ctx.fillText('νFν SED',8,13);
+
+  const mr=p.mass/3;
+  const Ebreak=10*Math.pow(mr/25,-2/3); // keV
+  const logEB=Math.log10(Ebreak*1e3); // in eV
+  const lx=14, rx=w-10, by=h-16, ty=12;
+  const logMin=0, logMax=7; // eV
+
+  function px2x(logE){ return lx+(logE-logMin)/(logMax-logMin)*(rx-lx); }
+  function fx(logE){
+    if(logE<3.5) return 0.3+logE*0.4; // synchrotron rise
+    if(logE<logEB) return 2.0+(logE-3.5)*0.4; // disc peak
+    return 2.0+(logEB-3.5)*0.4-(logE-logEB)*0.8; // cutoff
+  }
+
+  // Kerr comparison
+  ctx.save();
+  ctx.strokeStyle='rgba(100,114,164,0.4)'; ctx.lineWidth=1.5; ctx.setLineDash([3,5]);
+  ctx.beginPath();
+  for(let i=0;i<=100;i++){
+    const le=logMin+i/100*(logMax-logMin);
+    const fk=le<5?fx(le):2.5-(le-5)*0.2;
+    const px=px2x(le), py=by-(fk/4)*(by-ty);
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // Saturn SED
+  glowStroke(ctx,'#4fc3f7',8);
+  ctx.strokeStyle='#4fc3f7'; ctx.lineWidth=2;
+  ctx.beginPath();
+  for(let i=0;i<=100;i++){
+    const le=logMin+i/100*(logMax-logMin);
+    const f=fx(le);
+    const px=px2x(le), py=by-(f/4)*(by-ty);
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  }
+  ctx.stroke(); noGlow(ctx);
+
+  // E_break line
+  const bpx=px2x(logEB);
+  ctx.strokeStyle='rgba(255,241,118,0.7)'; ctx.lineWidth=1.5; ctx.setLineDash([3,4]);
+  ctx.beginPath(); ctx.moveTo(bpx,ty); ctx.lineTo(bpx,by); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='rgba(255,241,118,0.8)'; ctx.font='8px sans-serif';
+  ctx.fillText('E_b='+Ebreak.toFixed(0)+'keV',bpx+2,ty+10);
+
+  ctx.fillStyle='rgba(100,114,164,0.6)'; ctx.font='7px sans-serif';
+  ctx.fillText('log E [eV]',rx-40,by+1);
+  ctx.restore();
+}
+
+function drawJetPanel(p){
+  const c=document.getElementById('c2d');
+  const ctx=c.getContext('2d');
+  const {w,h}=getRealSize(c);
+  if(c.width!==w*devicePixelRatio){
+    c.width=w*devicePixelRatio; c.height=h*devicePixelRatio;
+    ctx.scale(devicePixelRatio,devicePixelRatio);
+  }
+  clear(ctx,w,h);
+  ctx.fillStyle='var(--muted)'; ctx.font='9px sans-serif';
+  ctx.fillText('P_jet/L_disc  vs  f_Edd',8,13);
+
+  const lx=30, rx=w-10, by=h-16, ty=14;
+  const logFmin=-6, logFmax=-1;
+
+  function py2(logF,isSat){
+    const rk=p.rk;
+    const logR=isSat
+      ? Math.log10(0.044/(4*PI*PI)*0.36*0.01*0.81*9)-2*logF+Math.log10(1/p.facc)
+      : Math.log10(0.044/(4*PI*PI)*0.36*0.81*9)-2*logF+Math.log10(1/p.facc);
+    return by-(logR+2)/8*(by-ty);
+  }
+
+  // Kerr
+  ctx.save();
+  ctx.strokeStyle='rgba(100,114,164,0.4)'; ctx.lineWidth=1.5; ctx.setLineDash([3,5]);
+  ctx.beginPath();
+  for(let i=0;i<=60;i++){
+    const lf=logFmin+i/60*(logFmax-logFmin);
+    const px=lx+(lf-logFmin)/(logFmax-logFmin)*(rx-lx);
+    const py=by-((2*(logFmax-lf)+2)/7)*(by-ty);
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // Saturn
+  glowStroke(ctx,'#69f0ae',8);
+  ctx.strokeStyle='#69f0ae'; ctx.lineWidth=2;
+  ctx.beginPath();
+  for(let i=0;i<=60;i++){
+    const lf=logFmin+i/60*(logFmax-logFmin);
+    const px=lx+(lf-logFmin)/(logFmax-logFmin)*(rx-lx);
+    const py=by-((2*(logFmax-lf))/7)*(by-ty);
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  }
+  ctx.stroke(); noGlow(ctx);
+
+  // suppression arrow
+  const midlf=-4;
+  const midpx=lx+(midlf-logFmin)/(logFmax-logFmin)*(rx-lx);
+  ctx.strokeStyle='rgba(255,138,101,0.7)'; ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(midpx, by-((2*(logFmax-midlf)+2)/7)*(by-ty));
+  ctx.lineTo(midpx, by-((2*(logFmax-midlf))/7)*(by-ty));
+  ctx.stroke();
+  ctx.fillStyle='rgba(255,138,101,0.8)'; ctx.font='7px sans-serif';
+  ctx.fillText('×(R_ψ/r_r)²',midpx+2,by-((2*(logFmax-midlf)+1)/7)*(by-ty));
+
+  // axes
+  ctx.strokeStyle='rgba(100,114,164,0.2)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(lx,by); ctx.lineTo(rx,by); ctx.stroke();
+  ctx.fillStyle='rgba(100,114,164,0.5)'; ctx.font='7px sans-serif';
+  ctx.fillText('f_Edd →',rx-30,by+1);
+  ctx.fillStyle='#4fc3f7'; ctx.fillText('Kerr',rx-30,by-((2*2+2)/7)*(by-ty));
+  ctx.fillStyle='#69f0ae'; ctx.fillText('Saturn',rx-38,by-((2*2)/7)*(by-ty));
+  ctx.restore();
+}
+
+function drawGWSpec(p){
+  const c=document.getElementById('c2e');
+  const ctx=c.getContext('2d');
+  const {w,h}=getRealSize(c);
+  if(c.width!==w*devicePixelRatio){
+    c.width=w*devicePixelRatio; c.height=h*devicePixelRatio;
+    ctx.scale(devicePixelRatio,devicePixelRatio);
+  }
+  clear(ctx,w,h);
+  const mr=p.mass/3;
+  const f1=200*(25/mr)*p.fgw;
+  const f2=2*f1;
+  const rk=p.rk;
+  const h2h1=rk*rk/4;
+
+  ctx.save();
+  ctx.fillStyle='var(--muted)'; ctx.font='9px sans-serif';
+  ctx.fillText('GW doublet spectrum  h(f)',8,13);
+
+  const fmax=1000, lx=16, rx=w-10, by=h-16, ty=22;
+  function fpx(f){ return lx+(f/fmax)*(rx-lx); }
+  const h1norm=0.8, h2norm=h1norm*h2h1;
+
+  // noise floor
+  ctx.strokeStyle='rgba(100,114,164,0.2)'; ctx.lineWidth=1;
+  const nf=0.05;
+  ctx.beginPath(); ctx.moveTo(lx,by-nf*(by-ty)); ctx.lineTo(rx,by-nf*(by-ty)); ctx.stroke();
+  ctx.fillStyle='rgba(100,114,164,0.4)'; ctx.font='7px sans-serif';
+  ctx.fillText('noise floor',lx+2,by-nf*(by-ty)-3);
+
+  // line 1
+  if(f1<=fmax){
+    const px=fpx(f1);
+    glowStroke(ctx,'#4fc3f7',16);
+    ctx.strokeStyle='#4fc3f7'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(px,by); ctx.lineTo(px,by-h1norm*(by-ty)); ctx.stroke();
+    noGlow(ctx);
+    ctx.fillStyle='rgba(79,195,247,0.8)'; ctx.font='8px sans-serif';
+    ctx.fillText('f₁='+f1.toFixed(0)+'Hz',px+3,by-h1norm*(by-ty)+10);
+  }
+
+  // line 2
+  if(f2<=fmax){
+    const px=fpx(f2);
+    glowStroke(ctx,'#ff8a65',10);
+    ctx.strokeStyle='#ff8a65'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(px,by); ctx.lineTo(px,by-h2norm*(by-ty)); ctx.stroke();
+    noGlow(ctx);
+    ctx.fillStyle='rgba(255,138,101,0.8)'; ctx.font='8px sans-serif';
+    ctx.fillText('f₂=2f₁',px+3,by-h2norm*(by-ty)+10);
+  }
+
+  // ratio annotation
+  ctx.fillStyle='rgba(255,241,118,0.7)'; ctx.font='8px sans-serif';
+  ctx.fillText('h⁽²⁾/h⁽¹⁾≈'+(h2h1*100).toFixed(1)+'%',rx-90,ty+6);
+
+  // freq axis
+  ctx.strokeStyle='rgba(100,114,164,0.3)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(lx,by); ctx.lineTo(rx,by); ctx.stroke();
+  [100,200,400,600,800,1000].forEach(f=>{
+    const px=fpx(f);
+    ctx.beginPath(); ctx.moveTo(px,by); ctx.lineTo(px,by+3); ctx.stroke();
+    ctx.fillStyle='rgba(100,114,164,0.5)'; ctx.font='7px sans-serif';
+    ctx.fillText(f,px-6,by+10);
+  });
+  ctx.fillStyle='rgba(100,114,164,0.5)'; ctx.font='7px sans-serif';
+  ctx.fillText('f [Hz]',rx-24,by+10);
+  ctx.restore();
+}
+
+// ─────────────────────────────────────────
+// SHARED UTILITIES
+// ─────────────────────────────────────────
+function updateVals(id,items){
+  const el=document.getElementById(id);
+  if(!el) return;
+  el.innerHTML=items.map(it=>`
+    <div class="val-card">
+      <div class="vl">${it.v}</div>
+      <div class="vn">${it.l} ${it.u?'['+it.u+']':''}</div>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────
+// MAIN DRAW DISPATCHER
+// ─────────────────────────────────────────
+function drawFrame(tab){
+  if(tab===0) drawPage0();
+  else if(tab===1){ drawPage1(); }
+  else if(tab===2){ drawPage2(); }
+}
+
+// ─────────────────────────────────────────
+// RESIZE HANDLER
+// ─────────────────────────────────────────
+let resizeTimer;
+window.addEventListener('resize',()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(()=>drawFrame(curTab),80);
+});
+
+// all sliders trigger redraw
+document.querySelectorAll('input[type=range]').forEach(el=>{
+  el.addEventListener('input',()=>drawFrame(curTab));
+});
+
+// ─────────────────────────────────────────
+// BOOT
+// ─────────────────────────────────────────
+drawFrame(0);
+// auto-play page 0 on load
+setTimeout(()=>toggleAnim(0), 400);
+</script>
+</body>
+</html>
