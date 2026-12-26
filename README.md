@@ -26,27 +26,27 @@ The code is intended for **illustrative and reproducibility purposes**. No obser
 
 The background metric (in the equatorial plane \(\theta=\pi/2\)) is
 
-\[
+$$
 ds^2_{(5)} = -\frac{H(x,y)}{H(y,x)}\left(dt+\omega\right)^2
 + \frac{F(x,y)}{H(x,y)}\,d\phi_1^2
 + \frac{2J(x,y)}{H(x,y)}\,d\phi_1 d\phi_2
 + \frac{F(y,x)}{H(y,x)}\,d\phi_2^2
 + \frac{H(x,y)}{(x-y)^2 k^2}\left(\frac{dx^2}{G(x)}-\frac{dy^2}{G(y)}\right),
-\]
+$$
 
 with the dilaton and Maxwell sectors
 
-\[
-\Box\dil = \frac{\sqrt{6}}{4}\,e^{\sqrt{6}\dil}F_{ab}F^{ab},
+$$
+\Box\varphi = \frac{\sqrt{6}}{4}\,e^{\sqrt{6}\varphi}F_{ab}F^{ab},
 \qquad
-\nabla^b\!\left(e^{\sqrt{6}\dil}F_{ab}\right)=0.
-\]
+\nabla^b\!\left(e^{\sqrt{6}\varphi}F_{ab}\right)=0.
+$$
 
 The effective potential for a null geodesic in the equatorial plane is computed as
 
-\[
-V_{\rm eff}(r) = \frac{1}{H_x}\!\left[ -H_y + \dots \right] + H_x P\,,
-\]
+$$
+V_{\mathrm{eff}}(r) = \frac{1}{H_x}\!\left[ -H_y + \dots \right] + H_x P\,,
+$$
 
 and the two-barrier structure (photon sphere + KK magnetic barrier) is analysed in `simulate.py`.
 
