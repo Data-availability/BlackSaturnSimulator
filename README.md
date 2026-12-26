@@ -63,7 +63,7 @@ cd BlackSaturn-Simulator
 pip install -r requirements.txt
 python simulate.py --config configs/default.yaml
 
-@article{Elmotamed:2025bs,
+@article{Elmotamed:2026bs,
   author  = {Elmotamed, Ahmed },
   title   = {Black Saturn in Five Dimensions: Pinning Resolution of the Double-Extremal Equilibrium Obstruction},
   journal = {Scientific Reports},
