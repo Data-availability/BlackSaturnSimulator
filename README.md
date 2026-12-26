@@ -28,7 +28,7 @@ The background metric (in the equatorial plane \(\theta=\pi/2\)) is
 
 $$
 \begin{aligned}
-ds^2_{(5)} ={}& -\frac{H(x,y)}{H(y,x)}\left(dt+\omega\right)^2
+ds^2_{(5)} ={}& -\frac{H(x,y)}{H(y,x)}\bigl(dt+\omega\bigr)^2
 + \frac{F(x,y)}{H(x,y)}\,d\phi_1^2
 + \frac{2J(x,y)}{H(x,y)}\,d\phi_1 d\phi_2 \\
 &+ \frac{F(y,x)}{H(y,x)}\,d\phi_2^2
